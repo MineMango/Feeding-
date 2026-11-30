@@ -28,7 +28,7 @@ button:disabled{opacity:.45}
 #bar{height:30px;background:var(--bd);border-radius:15px;position:relative;margin:12px 0}
 #hit{position:absolute;left:35%;width:30%;top:0;bottom:0;background:#3cc96a;border-radius:15px}
 #mk{position:absolute;top:-5px;width:10px;height:40px;background:#ff3d5a;border-radius:5px}
-input[type=text],input[type=number]{font:inherit;font-size:20px;padding:9px 12px;border:3px solid var(--bd);border-radius:14px;background:var(--bg);color:var(--fg);width:100%}
+input[type=text],input[type=password],input[type=number]{font:inherit;font-size:20px;padding:9px 12px;border:3px solid var(--bd);border-radius:14px;background:var(--bg);color:var(--fg);width:100%}
 input[type=number]{width:80px}
 @keyframes fly{from{transform:scale(.1) translateY(-60px)}to{transform:scale(2.4)}}
 .scene{position:relative;height:250px;border-radius:18px;overflow:hidden;margin:8px 0;border:4px solid #fff}
@@ -55,6 +55,7 @@ input[type=number]{width:80px}
 #dist{position:absolute;right:10px;top:8px;background:rgba(255,255,255,.9);border-radius:12px;padding:2px 12px;font-size:18px;color:#27324a}
 #zn{position:absolute;left:10px;top:8px;background:rgba(255,255,255,.92);border:3px solid #ccc;border-radius:12px;padding:2px 12px;font-size:18px;color:#27324a}
 @media (max-height:520px){h1,#app>p{display:none}#hud{margin-bottom:3px}#hud span{font-size:13px;padding:1px 8px}#wrap{width:min(100%,150vh)}button{padding:6px 12px;font-size:15px}.row{margin-top:4px}#app{padding:4px}}
+.toast{position:fixed;left:50%;top:18px;transform:translateX(-50%);background:#27324a;color:#fff;padding:10px 20px;border-radius:999px;z-index:20;font-size:18px;box-shadow:0 6px 18px rgba(0,0,0,.35)}
 </style></head><body><div id="app">
 <h1>🐾 먹이 주기 🍖</h1>
 <div id="hud"></div>
@@ -252,15 +253,20 @@ function openShop(){
 function buyF(i){if(S.money<FOODS[i][1])return;S.money-=FOODS[i][1];S.food=i;save();openShop()}
 function buyD(){if(S.desk>=9||S.money<deskCost())return;S.money-=deskCost();S.desk++;save();openShop()}
 // ===== 어드민 (이 브라우저에만 적용) =====
+function toast(m){const t=document.createElement('div');t.className='toast';t.textContent=m;document.body.appendChild(t);setTimeout(()=>t.remove(),3500)}
 function admin(){
- const p=prompt('비밀번호');if(p!=='mj202651animalfood'){if(p!==null)alert('비밀번호가 틀렸어요');return}
- modal(`<h3 style="margin:0 0 8px">🔑 어드민</h3><p>힘 획득 <input type="number" id="a1" value="2" min="1"> 배 × <input type="number" id="a2" value="5" min="0"> 분</p><p>행운 <input type="number" id="a3" value="2" min="1"> 배 × <input type="number" id="a4" value="1" min="0"> 시간</p><button class="pri" onclick="applyA()">적용</button>`);
+ modal(`<h3 style="margin:0 0 10px">🔑 어드민 비밀번호</h3><input type="password" id="pw" placeholder="비밀번호를 입력하세요" autocomplete="off"><p id="er" style="color:#e33;margin:8px 0;min-height:22px"></p><div class="row"><button class="pri" id="ok">확인</button><button onclick="closeM()">취소</button></div>`);
+ const go=()=>{if($('pw').value==='mj202651animalfood')adminPanel();else{$('er').textContent='비밀번호가 틀렸어요!';$('pw').value=''}};
+ $('ok').onclick=go;$('pw').onkeydown=e=>{if(e.key=='Enter')go()};setTimeout(()=>$('pw').focus(),50);
+}
+function adminPanel(){
+ modal(`<h3 style="margin:0 0 10px">🔑 서버 전체 설정</h3><div class="it" style="display:block"><b>💪 힘이 오르는 배수</b><br><input type="number" id="a1" value="2" min="1"> 배로 <input type="number" id="a2" value="5" min="0"> 분 동안</div><div class="it" style="display:block"><b>🍀 행운 배수</b><br><input type="number" id="a3" value="2" min="1"> 배로 <input type="number" id="a4" value="5" min="0"> 분 동안</div><p style="font-size:14px;opacity:.7;margin:8px 0">분을 0으로 하면 효과가 꺼져요. 적용하면 창이 닫혀요.</p><div class="row"><button class="pri" onclick="applyA()">적용</button></div>`);
 }
 function applyA(){
  const a1=+$('a1').value||1,a2=Math.max(0,+$('a2').value||0),a3=+$('a3').value||1,a4=Math.max(0,+$('a4').value||0),now=Date.now();
- st.pm=a1;st.pme=now+a2*60000;st.lm=a3;st.lme=now+a4*3600000;closeM();
- if(DB)DB.doc('boost/current').set({pm:st.pm,pme:st.pme,lm:st.lm,lme:st.lme}).then(()=>alert('지금 접속 중인 모든 사람에게 적용됐어요!'),()=>alert('전체 적용 권한이 없어서 내 화면에만 적용됐어요'));
- else alert('내 화면에만 적용됐어요');
+ st.pm=a1;st.pme=now+a2*60000;st.lm=a3;st.lme=now+a4*60000;closeM();
+ if(DB)DB.doc('boost/current').set({pm:st.pm,pme:st.pme,lm:st.lm,lme:st.lme}).then(()=>toast('서버 전체에 적용됐어요!'),()=>toast('전체 적용 권한이 없어서 내 화면에만 적용됐어요'));
+ else toast('내 화면에만 적용됐어요');
 }
 // ===== 입력: WASD + 조이스틱 =====
 const KS={},J={x:0,y:0};
